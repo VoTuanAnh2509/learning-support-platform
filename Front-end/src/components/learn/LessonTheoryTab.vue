@@ -181,9 +181,32 @@ const renderMarkdown = text => (text ? marked(text) : '')
 
 .lesson-theory :deep(h1),
 .lesson-theory :deep(h2),
-.lesson-theory :deep(h3) {
+.lesson-theory :deep(h3),
+.lesson-theory :deep(h4) {
   color: #0f172a !important;
+  font-weight: 700 !important;
   margin: 1.5rem 0 0.8rem;
+}
+
+.lesson-theory :deep(strong),
+.lesson-theory :deep(b) {
+  font-weight: 700 !important;
+  color: #0f172a;
+}
+
+.lesson-theory :deep(em),
+.lesson-theory :deep(i) {
+  font-style: italic;
+}
+
+.lesson-theory :deep(u) {
+  text-decoration: underline;
+}
+
+.lesson-theory :deep(ul),
+.lesson-theory :deep(ol) {
+  padding-left: 1.5rem;
+  margin: 0.75rem 0 1rem;
 }
 
 .lesson-theory :deep(p),

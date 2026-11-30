@@ -1240,13 +1240,22 @@ const handleCancel = () => {
   color: #1e293b !important;
   opacity: 1 !important;
 }
-.editor-wrapper :deep(.ql-editor p),
 .editor-wrapper :deep(.ql-editor h1),
 .editor-wrapper :deep(.ql-editor h2),
 .editor-wrapper :deep(.ql-editor h3),
 .editor-wrapper :deep(.ql-editor h4),
 .editor-wrapper :deep(.ql-editor h5),
 .editor-wrapper :deep(.ql-editor h6),
+.editor-wrapper :deep(.ql-editor strong),
+.editor-wrapper :deep(.ql-editor b) {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+.editor-wrapper :deep(.ql-editor em),
+.editor-wrapper :deep(.ql-editor i) {
+  font-style: italic !important;
+}
+.editor-wrapper :deep(.ql-editor p),
 .editor-wrapper :deep(.ql-editor li) {
   color: #1e293b !important;
 }

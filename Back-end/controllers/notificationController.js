@@ -125,6 +125,62 @@ const broadcastSystemAnnouncement = asyncHandler(async (req, res) => {
     });
 });
 
+const notifyStaffOfCourseChange = async ({
+    actor,
+    title,
+    message,
+    link = '/admin/courses',
+    learnerNotification = null,
+}) => {
+    try {
+        if (!actor?._id) return;
+
+        // 1. Gửi thông báo cho các Admin & Instructor KHÁC (không gửi cho chính người vừa thao tác)
+        const otherStaff = await User.find({
+            role: { $in: ['admin', 'instructor'] },
+            _id: { $ne: actor._id },
+        })
+            .select('_id')
+            .lean();
+
+        const docs = otherStaff.map(staff => ({
+            user: staff._id,
+            type: 'system',
+            title,
+            message,
+            link,
+            isRead: false,
+        }));
+
+        // 2. Nếu có thông báo dành cho Learner (ví dụ khi thêm bài học / khóa học mới)
+        if (learnerNotification?.title && learnerNotification?.message) {
+            const learners = await User.find({
+                role: 'learner',
+                _id: { $ne: actor._id },
+            })
+                .select('_id')
+                .lean();
+
+            learners.forEach(learner => {
+                docs.push({
+                    user: learner._id,
+                    type: 'system',
+                    title: learnerNotification.title,
+                    message: learnerNotification.message,
+                    link: learnerNotification.link || '/courses',
+                    isRead: false,
+                });
+            });
+        }
+
+        if (docs.length > 0) {
+            await Notification.insertMany(docs);
+        }
+    } catch (err) {
+        console.error('Failed to send course change notifications:', err.message || err);
+    }
+};
+
 const notifyAdminsOfUserLogin = async (loggedInUser, actionType = 'login') => {
     try {
         if (!loggedInUser) return;
@@ -401,6 +457,7 @@ module.exports = {
     getSystemSettings,
     updateSystemSettings,
     broadcastSystemAnnouncement,
+    notifyStaffOfCourseChange,
     notifyAdminsOfUserLogin,
     listNotifications,
     markNotificationRead,
