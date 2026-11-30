@@ -248,7 +248,7 @@ const handleLogout = async () => {
             <div v-if="showNotificationMenu" class="notification-dropdown" role="menu">
               <div class="notification-header">
                 <div class="notif-header-title">
-                  <strong>{{ isAdmin ? 'User Sign-In Activity' : 'Notifications' }}</strong>
+                  <strong>Notifications</strong>
                   <span v-if="unreadCount > 0" class="unread-pill">{{ unreadCount }} unread</span>
                 </div>
                 <div class="notif-header-actions">
