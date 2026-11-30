@@ -142,6 +142,7 @@ const UserSchema = new Schema(
         },
         enrolledCourses: [CourseEnrollmentSchema],
         bookmarkedLessons: [BookmarkItemSchema],
+        notificationsSeeded: { type: Boolean, default: false },
         lastLoginAt: { type: Date },
     },
     { timestamps: true }

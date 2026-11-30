@@ -163,7 +163,7 @@ const listNotifications = asyncHandler(async (req, res) => {
         return res.status(401).json({ error: 'Authorization required.' });
     }
 
-    const currentUser = await User.findById(userId).select('role').lean();
+    const currentUser = await User.findById(userId).select('role notificationsSeeded').lean();
     if (!currentUser) {
         return res.status(404).json({ error: 'User not found.' });
     }
@@ -180,7 +180,7 @@ const listNotifications = asyncHandler(async (req, res) => {
             .limit(20)
             .lean();
 
-        if (notifications.length === 0) {
+        if (notifications.length === 0 && !currentUser.notificationsSeeded) {
             const recentUsers = await User.find({ lastLoginAt: { $ne: null } })
                 .sort({ lastLoginAt: -1 })
                 .limit(5)
@@ -206,11 +206,14 @@ const listNotifications = asyncHandler(async (req, res) => {
                     };
                 });
                 await Notification.insertMany(seedItems);
+                await User.updateOne({ _id: userId }, { $set: { notificationsSeeded: true } });
                 notifications = await Notification.find({ user: userId })
                     .sort({ createdAt: -1 })
                     .limit(20)
                     .lean();
             }
+        } else if (notifications.length > 0 && !currentUser.notificationsSeeded) {
+            await User.updateOne({ _id: userId }, { $set: { notificationsSeeded: true } });
         }
 
         return res.json(notifications);
@@ -227,7 +230,7 @@ const listNotifications = asyncHandler(async (req, res) => {
         .limit(20)
         .lean();
 
-    if (notifications.length === 0) {
+    if (notifications.length === 0 && !currentUser.notificationsSeeded) {
         const defaultItems =
             currentUser.role === 'instructor'
                 ? [
@@ -290,10 +293,13 @@ const listNotifications = asyncHandler(async (req, res) => {
                   ];
 
         await Notification.insertMany(defaultItems);
+        await User.updateOne({ _id: userId }, { $set: { notificationsSeeded: true } });
         notifications = await Notification.find({ user: userId })
             .sort({ createdAt: -1 })
             .limit(20)
             .lean();
+    } else if (notifications.length > 0 && !currentUser.notificationsSeeded) {
+        await User.updateOne({ _id: userId }, { $set: { notificationsSeeded: true } });
     }
 
     res.json(notifications);
@@ -326,6 +332,36 @@ const markAllNotificationsRead = asyncHandler(async (req, res) => {
 
     await Notification.updateMany({ user: userId, isRead: false }, { isRead: true });
     res.json({ message: 'All notifications marked as read.' });
+});
+
+const deleteNotification = asyncHandler(async (req, res) => {
+    const userId = getUserIdFromToken(req);
+    if (!userId) {
+        return res.status(401).json({ error: 'Authorization required.' });
+    }
+
+    const deleted = await Notification.findOneAndDelete({
+        _id: req.params.id,
+        user: userId,
+    }).lean();
+
+    if (!deleted) {
+        return res.status(404).json({ error: 'Notification not found.' });
+    }
+
+    await User.updateOne({ _id: userId }, { $set: { notificationsSeeded: true } });
+    res.json({ message: 'Notification deleted.', id: req.params.id });
+});
+
+const deleteAllNotifications = asyncHandler(async (req, res) => {
+    const userId = getUserIdFromToken(req);
+    if (!userId) {
+        return res.status(401).json({ error: 'Authorization required.' });
+    }
+
+    await Notification.deleteMany({ user: userId });
+    await User.updateOne({ _id: userId }, { $set: { notificationsSeeded: true } });
+    res.json({ message: 'All notifications deleted.' });
 });
 
 const getAdminAnalytics = asyncHandler(async (_req, res) => {
@@ -369,5 +405,7 @@ module.exports = {
     listNotifications,
     markNotificationRead,
     markAllNotificationsRead,
+    deleteNotification,
+    deleteAllNotifications,
     getAdminAnalytics,
 };

@@ -94,6 +94,25 @@ const markAllAsRead = async () => {
   }
 }
 
+const deleteNotificationItem = async (id, event) => {
+  if (event) event.stopPropagation()
+  notifications.value = notifications.value.filter(item => item._id !== id)
+  try {
+    await api.delete(`/notifications/${id}`)
+  } catch (_error) {
+    // Giữ trạng thái UI mượt mà
+  }
+}
+
+const clearAllNotifications = async () => {
+  notifications.value = []
+  try {
+    await api.delete('/notifications')
+  } catch (_error) {
+    // Giữ trạng thái UI mượt mà
+  }
+}
+
 const formatNotifTime = value => {
   if (!value) return ''
   return new Intl.DateTimeFormat('en-US', {
@@ -228,44 +247,68 @@ const handleLogout = async () => {
             <!-- NOTIFICATION DROPDOWN -->
             <div v-if="showNotificationMenu" class="notification-dropdown" role="menu">
               <div class="notification-header">
-                <div>
+                <div class="notif-header-title">
                   <strong>{{ isAdmin ? 'User Sign-In Activity' : 'Notifications' }}</strong>
                   <span v-if="unreadCount > 0" class="unread-pill">{{ unreadCount }} unread</span>
                 </div>
-                <button
-                  v-if="unreadCount > 0"
-                  type="button"
-                  class="mark-all-btn"
-                  @click="markAllAsRead"
-                >
-                  Mark all as read
-                </button>
+                <div class="notif-header-actions">
+                  <button
+                    v-if="unreadCount > 0"
+                    type="button"
+                    class="mark-all-btn"
+                    @click="markAllAsRead"
+                  >
+                    Mark all read
+                  </button>
+                  <button
+                    v-if="notifications.length > 0"
+                    type="button"
+                    class="clear-all-btn"
+                    title="Delete all notifications"
+                    @click="clearAllNotifications"
+                  >
+                    Clear all
+                  </button>
+                </div>
               </div>
 
               <div v-if="notifications.length === 0" class="notification-empty">
                 {{ isAdmin ? 'No recent user sign-in alerts right now.' : "You're all caught up! No notifications right now." }}
               </div>
               <div v-else class="notification-list">
-                <button
+                <div
                   v-for="item in notifications"
                   :key="item._id"
-                  type="button"
                   class="notification-item"
                   :class="{ unread: !item.isRead }"
+                  role="button"
+                  tabindex="0"
                   @click="handleNotificationClick(item)"
+                  @keydown.enter="handleNotificationClick(item)"
                 >
                   <span class="notif-icon" :class="item.type">{{ getNotificationIcon(item) }}</span>
                   <div class="notif-content">
                     <div class="notif-title-row">
                       <strong>{{ item.title }}</strong>
-                      <span v-if="!item.isRead" class="notif-dot" aria-label="Unread"></span>
+                      <div class="notif-meta-actions">
+                        <span v-if="!item.isRead" class="notif-dot" aria-label="Unread"></span>
+                        <button
+                          type="button"
+                          class="notif-delete-btn"
+                          title="Delete notification"
+                          aria-label="Delete notification"
+                          @click.stop="deleteNotificationItem(item._id, $event)"
+                        >
+                          ✕
+                        </button>
+                      </div>
                     </div>
                     <p>{{ item.message }}</p>
                     <small v-if="item.createdAt" style="color: #94a3b8; font-size: 0.72rem;">
                       {{ formatNotifTime(item.createdAt) }}
                     </small>
                   </div>
-                </button>
+                </div>
               </div>
             </div>
           </div>
@@ -602,13 +645,19 @@ const handleLogout = async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   padding: 0.55rem 0.75rem 0.65rem;
   border-bottom: 1px solid #f1f5f9;
 }
-.notification-header div {
+.notif-header-title {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+.notif-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 .notification-header strong {
   color: #0f172a;
@@ -623,15 +672,23 @@ const handleLogout = async () => {
   font-size: 0.68rem;
   font-weight: 700;
 }
-.mark-all-btn {
+.mark-all-btn,
+.clear-all-btn {
   border: 0;
   background: transparent;
-  color: #0f766e;
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
+  padding: 0;
 }
-.mark-all-btn:hover {
+.mark-all-btn {
+  color: #0f766e;
+}
+.clear-all-btn {
+  color: #ef4444;
+}
+.mark-all-btn:hover,
+.clear-all-btn:hover {
   text-decoration: underline;
 }
 .notification-empty {
@@ -694,12 +751,37 @@ const handleLogout = async () => {
   font-size: 0.84rem;
   font-weight: 750;
 }
+.notif-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
 .notif-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: #ef4444;
   flex-shrink: 0;
+}
+.notif-delete-btn {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.notif-delete-btn:hover {
+  background: #fee2e2;
+  color: #dc2626;
 }
 .notif-content p {
   margin: 0.2rem 0 0;

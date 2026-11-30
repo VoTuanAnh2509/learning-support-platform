@@ -10,6 +10,8 @@ module.exports = app => {
     app.get('/api/notifications', controller.listNotifications);
     app.patch('/api/notifications/read-all', controller.markAllNotificationsRead);
     app.patch('/api/notifications/:id/read', controller.markNotificationRead);
+    app.delete('/api/notifications', controller.deleteAllNotifications);
+    app.delete('/api/notifications/:id', controller.deleteNotification);
 
     app.route('/api/courses')
         .get(controller.listCourses)
