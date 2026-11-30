@@ -75,12 +75,35 @@ const submitCodeForReview = async index => {
 }
 
 const renderMarkdown = text => (text ? marked(text) : '')
+
+// Tự động giải mã nếu nội dung bài học từng bị Quill escape các thẻ HTML (&lt;h2&gt;, &lt;p&gt;, &lt;ul&gt;...)
+const formattedTheoryContent = computed(() => {
+  const raw = String(props.lesson?.content || '').trim()
+  if (!raw) return ''
+
+  if (/&lt;\s*\/?\s*(h[1-6]|p|ul|ol|li|strong|b|em|i|u|code|pre|blockquote|br|div|span)\b/i.test(raw)) {
+    const stripped = raw
+      .replace(/^<p>/i, '')
+      .replace(/<\/p>$/i, '')
+      .replace(/<\/p>\s*<p>/gi, '\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+    return stripped
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+  }
+
+  return raw
+})
 </script>
 
 <template>
   <div class="tab-content fade-in">
     <p class="lesson-overview">{{ lesson.overview }}</p>
-    <div class="lesson-theory" v-html="lesson.content"></div>
+    <div class="lesson-theory" v-html="formattedTheoryContent"></div>
 
     <section v-if="currentCodeExamples.length" class="lesson-block">
       <h2>Code Examples</h2>
@@ -201,6 +224,16 @@ const renderMarkdown = text => (text ? marked(text) : '')
 
 .lesson-theory :deep(u) {
   text-decoration: underline;
+}
+
+.lesson-theory :deep(code) {
+  background: #e2e8f0;
+  color: #0f766e;
+  padding: 0.12rem 0.4rem;
+  border-radius: 5px;
+  font-family: Consolas, monospace;
+  font-size: 0.92em;
+  font-weight: 700;
 }
 
 .lesson-theory :deep(ul),

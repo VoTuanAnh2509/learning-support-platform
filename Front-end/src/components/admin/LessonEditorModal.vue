@@ -20,7 +20,26 @@ const decodeHtmlEntities = str =>
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
+
+// Nếu người dùng dán trực tiếp code HTML vào khung Visual (Quill) làm Quill escape thành &lt;h2&gt;...
+// thì tự động giải mã về lại HTML chuẩn để trình duyệt render đúng thẻ
+const normalizeTheoryHtml = rawContent => {
+  const raw = String(rawContent || '').trim()
+  if (!raw) return ''
+
+  if (/&lt;\s*\/?\s*(h[1-6]|p|ul|ol|li|strong|b|em|i|u|code|pre|blockquote|br|div|span)\b/i.test(raw)) {
+    const strippedParagraphWrappers = raw
+      .replace(/^<p>/i, '')
+      .replace(/<\/p>$/i, '')
+      .replace(/<\/p>\s*<p>/gi, '\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+    return decodeHtmlEntities(strippedParagraphWrappers).trim()
+  }
+
+  return raw
+}
 
 const escapeHtmlEntities = str =>
   String(str || '')
@@ -96,8 +115,14 @@ const form = ref({
 const explanationDrafts = ref([])
 const isSaving = ref(false)
 const activeTab = ref('theory')
+const isHtmlSourceMode = ref(false)
 const expandedQuizIndex = ref(null)
 const previewCodeIndex = ref(null)
+
+const toggleHtmlSourceMode = () => {
+  form.value.content = normalizeTheoryHtml(form.value.content)
+  isHtmlSourceMode.value = !isHtmlSourceMode.value
+}
 
 // Đồng bộ mảng codeExamples và codeExplanations lấy trực tiếp từ MongoDB
 const normalizeCodeArrays = data => {
@@ -122,7 +147,7 @@ watch(
         ...cloned,
         title: cloned.title || '',
         overview: cloned.overview || '',
-        content: cloned.content || '',
+        content: normalizeTheoryHtml(cloned.content || ''),
         videoUrl: cloned.videoUrl || '',
         videoTitle: cloned.videoTitle || '',
         videoIntro: cloned.videoIntro || '',
@@ -132,6 +157,7 @@ watch(
       }
       explanationDrafts.value = explanations.map(exp => htmlExplanationToLines(exp))
       activeTab.value = 'theory'
+      isHtmlSourceMode.value = false
       expandedQuizIndex.value = null
       previewCodeIndex.value = null
     }
@@ -236,12 +262,15 @@ const handleSave = async () => {
       }
     })
 
+    const normalizedContent = normalizeTheoryHtml(form.value.content)
+    form.value.content = normalizedContent
+
     await api.patch(
       `/courses/${props.courseId}/modules/${props.moduleId}/lessons/${form.value._id}`,
       {
         title: form.value.title,
         overview: form.value.overview,
-        content: form.value.content,
+        content: normalizedContent,
         videoUrl: form.value.videoUrl,
         videoTitle: form.value.videoTitle,
         videoIntro: form.value.videoIntro,
@@ -414,14 +443,33 @@ const handleCancel = () => {
           </div>
 
           <div class="form-group">
-            <label>Theory Content (HTML supported):</label>
-            <div class="editor-wrapper">
+            <div class="theory-editor-header">
+              <label style="margin-bottom: 0;">Theory Content (HTML supported):</label>
+              <button
+                type="button"
+                class="btn-toggle-html-mode"
+                :class="{ active: isHtmlSourceMode }"
+                @click="toggleHtmlSourceMode"
+              >
+                {{ isHtmlSourceMode ? '👁️ Switch to Visual Editor' : '</> Edit Raw HTML Source' }}
+              </button>
+            </div>
+            <div v-if="!isHtmlSourceMode" class="editor-wrapper">
               <QuillEditor
                 v-model:content="form.content"
                 content-type="html"
                 theme="snow"
                 placeholder="Compose your awesome lesson theory here... format texts freely!"
               />
+            </div>
+            <div v-else class="html-source-editor-wrapper">
+              <textarea
+                v-model="form.content"
+                class="code-editor-textarea html-source-textarea"
+                rows="10"
+                spellcheck="false"
+                placeholder="<h2>Heading</h2><p>Write or paste raw HTML tags here...</p>"
+              ></textarea>
             </div>
           </div>
         </div>
@@ -1214,6 +1262,39 @@ const handleCancel = () => {
   font-weight: 700;
 }
 
+.theory-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+.btn-toggle-html-mode {
+  background: #f1f5f9;
+  color: #0f766e;
+  border: 1px solid #cbd5e1;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.btn-toggle-html-mode:hover {
+  background: #e2e8f0;
+}
+.btn-toggle-html-mode.active {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+.html-source-editor-wrapper {
+  margin-bottom: 1.5rem;
+}
+.html-source-textarea {
+  min-height: 240px;
+}
 .editor-wrapper {
   margin-bottom: 1.5rem;
   background: #ffffff;
