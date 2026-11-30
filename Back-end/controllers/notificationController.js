@@ -10,16 +10,21 @@ const { asyncHandler, getUserIdFromToken } = require('../middlewares/authMiddlew
 const { formatProviderLabel } = require('../utils/helpers');
 
 const VALID_AI_MODELS = [
-    'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
     'gemini-3.5-flash',
-    'gemini-2.0-flash',
+    'gemini-3.1-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-4-hydrogen',
 ];
 
 const getOrCreateSystemSettings = async () => {
     let settings = await SystemSetting.findOne({ key: 'global' });
     if (!settings) {
         settings = await SystemSetting.create({ key: 'global' });
+    } else if (!VALID_AI_MODELS.includes(settings.defaultAiModel)) {
+        settings.defaultAiModel = 'gemini-3.5-flash-lite';
+        await settings.save();
     }
     return settings;
 };
@@ -29,7 +34,7 @@ const getSystemSettings = asyncHandler(async (_req, res) => {
     res.json({
         allowRegistration: Boolean(settings.allowRegistration),
         aiTutorEnabled: Boolean(settings.aiTutorEnabled),
-        defaultAiModel: settings.defaultAiModel || 'gemini-2.5-flash',
+        defaultAiModel: settings.defaultAiModel || 'gemini-3.5-flash-lite',
         maintenanceMode: Boolean(settings.maintenanceMode),
         maintenanceMessage:
             settings.maintenanceMessage ||

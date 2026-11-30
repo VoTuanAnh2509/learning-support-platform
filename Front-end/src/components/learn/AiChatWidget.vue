@@ -62,10 +62,12 @@ const sendMessage = async () => {
     })
 
     chatMessages.value.push({ role: 'assistant', text: response.data.answer })
-  } catch (_error) {
+  } catch (error) {
     chatMessages.value.push({
       role: 'assistant',
-      text: 'Sorry, I encountered an error connecting to the server. Please try again.',
+      text:
+        error?.response?.data?.answer ||
+        'Sorry, I encountered an error connecting to the server. Please try again.',
       isError: true,
     })
   } finally {

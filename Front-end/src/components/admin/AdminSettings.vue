@@ -11,7 +11,7 @@ const broadcastMsg = ref({ text: '', isError: false })
 const settingsForm = reactive({
   allowRegistration: true,
   aiTutorEnabled: true,
-  defaultAiModel: 'gemini-2.5-flash',
+  defaultAiModel: 'gemini-3.5-flash-lite',
   maintenanceMode: false,
   maintenanceMessage:
     'Scheduled maintenance is in progress. Some platform features may be temporarily limited.',
@@ -26,30 +26,35 @@ const broadcastForm = reactive({
 
 const aiModelOptions = [
   {
-    id: 'gemini-2.5-flash',
-    label: 'Gemini 2.5 Flash (Recommended)',
-    desc: 'Fast, balanced accuracy & low latency for live code review and chat.',
+    id: 'gemini-3.5-flash-lite',
+    label: 'Gemini 3.5 Flash Lite (Recommended)',
+    desc: 'Ultra-fast, lowest latency & highest quota availability for live code review and chat.',
   },
   {
-    id: 'gemini-2.5-flash-lite',
-    label: 'Gemini 2.5 Flash Lite',
-    desc: 'Ultra-lightweight model with highest quota availability.',
+    id: 'gemini-3.8-flash',
+    label: 'Gemini 3.8 Flash',
+    desc: 'Latest generation reasoning model (auto-falls back to 3.5 Flash Lite on 503/429).',
   },
   {
     id: 'gemini-3.5-flash',
     label: 'Gemini 3.5 Flash',
-    desc: 'Next-gen reasoning model (auto-falls back to 2.5 Flash on 503/429).',
+    desc: 'Balanced reasoning model for code review and mentoring.',
   },
   {
-    id: 'gemini-2.0-flash',
-    label: 'Gemini 2.0 Flash',
-    desc: 'Stable legacy backup model for high-traffic periods.',
+    id: 'gemini-3.1-flash-lite',
+    label: 'Gemini 3.1 Flash Lite',
+    desc: 'High-availability backup model for high-traffic periods.',
+  },
+  {
+    id: 'gemini-4-hydrogen',
+    label: 'Gemini 4 Hydrogen',
+    desc: 'Next-gen lightweight fallback model.',
   },
 ]
 
 const fallbackOrderPreview = computed(() => {
   const all = aiModelOptions.map(m => m.id)
-  const primary = settingsForm.defaultAiModel || 'gemini-2.5-flash'
+  const primary = settingsForm.defaultAiModel || 'gemini-3.5-flash-lite'
   return [primary, ...all.filter(id => id !== primary)]
 })
 
@@ -69,7 +74,7 @@ const loadSystemSettings = async () => {
     const { data } = await api.get('/system/settings')
     settingsForm.allowRegistration = Boolean(data?.allowRegistration ?? true)
     settingsForm.aiTutorEnabled = Boolean(data?.aiTutorEnabled ?? true)
-    settingsForm.defaultAiModel = data?.defaultAiModel || 'gemini-2.5-flash'
+    settingsForm.defaultAiModel = data?.defaultAiModel || 'gemini-3.5-flash-lite'
     settingsForm.maintenanceMode = Boolean(data?.maintenanceMode ?? false)
     settingsForm.maintenanceMessage =
       data?.maintenanceMessage ||

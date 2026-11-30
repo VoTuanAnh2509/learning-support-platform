@@ -66,8 +66,9 @@ const submitCodeForReview = async index => {
       subject: props.courseSubject,
     })
     editorFeedbacks.value[index] = response.data.feedback
-  } catch (_error) {
-    editorFeedbacks.value[index] = 'Sorry, unable to get AI feedback at this time.'
+  } catch (error) {
+    editorFeedbacks.value[index] =
+      error?.response?.data?.feedback || 'Sorry, unable to get AI feedback at this time.'
   } finally {
     isEditorReviewing.value[index] = false
   }

@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const {
     Course,
@@ -11,17 +12,29 @@ const { getOrCreateSystemSettings } = require('./notificationController');
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
+const safeUserId = id => (id && mongoose.Types.ObjectId.isValid(id) ? id : null);
+
 const GEMINI_MODELS = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
     'gemini-3.5-flash',
+    'gemini-3.1-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-4-hydrogen',
+];
+
+const DEPRECATED_MODELS = new Set([
+    'gemini-2.0-flash',
     'gemini-2.5-flash',
     'gemini-2.5-flash-lite',
-    'gemini-2.0-flash',
-];
+]);
 
 async function generateWithFallback(prompt, preferredModel = '') {
     let lastError = null;
-    const orderedModels = preferredModel
-        ? [preferredModel, ...GEMINI_MODELS.filter(m => m !== preferredModel)]
+    const validPreferred =
+        preferredModel && !DEPRECATED_MODELS.has(preferredModel) ? preferredModel : '';
+    const orderedModels = validPreferred
+        ? [validPreferred, ...GEMINI_MODELS.filter(m => m !== validPreferred)]
         : GEMINI_MODELS;
 
     for (const modelName of orderedModels) {
@@ -106,14 +119,18 @@ const chatAssist = asyncHandler(async (req, res) => {
 
         const responseText = await generateWithFallback(prompt, systemSettings.defaultAiModel);
 
-        await AIInteraction.create({
-            user: userId || null,
-            contextType: 'chat',
-            subject: subject || '',
-            prompt: question,
-            response: responseText,
-            confidence: 0.95,
-        });
+        try {
+            await AIInteraction.create({
+                user: safeUserId(userId),
+                contextType: 'chat',
+                subject: subject || '',
+                prompt: question,
+                response: responseText,
+                confidence: 0.95,
+            });
+        } catch (dbErr) {
+            console.warn('Could not save AI chat interaction:', dbErr.message);
+        }
 
         res.json({ answer: responseText });
     } catch (error) {
@@ -237,14 +254,18 @@ const generateFeedback = asyncHandler(async (req, res) => {
 
         const feedbackText = await generateWithFallback(prompt, systemSettings.defaultAiModel);
 
-        await AIInteraction.create({
-            user: userId || null,
-            contextType: 'feedback',
-            subject: subject || '',
-            prompt: submittedAnswer || '',
-            response: feedbackText,
-            confidence: 0.9,
-        });
+        try {
+            await AIInteraction.create({
+                user: safeUserId(userId),
+                contextType: 'feedback',
+                subject: subject || '',
+                prompt: submittedAnswer || '',
+                response: feedbackText,
+                confidence: 0.9,
+            });
+        } catch (dbErr) {
+            console.warn('Could not save AI feedback interaction:', dbErr.message);
+        }
 
         return res.json({ feedback: feedbackText });
     } catch (error) {
